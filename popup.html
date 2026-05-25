@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>TPS Meter</title>
+<style>
+  :root {
+    --bg: #0e0e0f; --bg2: #18181a; --bg3: #222224;
+    --border: rgba(255,255,255,0.08); --border2: rgba(255,255,255,0.14);
+    --text: #e8e8e6; --muted: #888884;
+    --accent: #7effa0; --accent2: #7eb8ff; --danger: #ff7e7e; --warn: #ffc97e;
+    --radius: 6px;
+    --font: 'JetBrains Mono','Fira Mono','Cascadia Code',ui-monospace,monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { width: 500px; }
+  body { width: 500px; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 12px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+
+  .header { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px 9px; border-bottom: 1px solid var(--border); }
+  .logo { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .04em; color: var(--accent); }
+  .tab-bar { display: flex; gap: 2px; }
+  .tab { padding: 4px 9px; border-radius: 4px; cursor: pointer; color: var(--muted); font-size: 10px; letter-spacing: .05em; border: 1px solid transparent; transition: all .15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-color: rgba(126,255,160,.25); background: rgba(126,255,160,.07); }
+
+  .panel { display: none; padding: 12px 14px; }
+  .panel.active { display: block; }
+
+  .row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .row label { color: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; min-width: 64px; flex-shrink: 0; }
+  select, input[type=text], input[type=number], textarea {
+    background: var(--bg2); border: 1px solid var(--border2); color: var(--text);
+    border-radius: var(--radius); padding: 5px 8px; font-family: var(--font); font-size: 11px; width: 100%; outline: none; transition: border .15s;
+  }
+  select:focus, input:focus, textarea:focus { border-color: rgba(126,255,160,.5); }
+  textarea { resize: vertical; min-height: 44px; line-height: 1.5; }
+
+  .model-strip { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .model-chip { padding: 3px 9px; border-radius: 20px; font-size: 10px; border: 1px solid var(--border2); cursor: pointer; color: var(--muted); transition: all .15s; white-space: nowrap; }
+  .model-chip:hover { border-color: var(--accent2); color: var(--accent2); }
+  .model-chip.sel { border-color: var(--accent); color: var(--accent); background: rgba(126,255,160,.08); }
+  .chip-loading { color: var(--muted); font-size: 10px; padding: 3px 0; }
+
+  .metrics { display: grid; gap: 6px; margin: 10px 0 8px; }
+  .metric { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; text-align: center; }
+  .metric .v { font-size: 18px; font-weight: 700; color: var(--text); line-height: 1.2; }
+  .metric .v.live { color: var(--accent); }
+  .metric .v.done { color: var(--accent2); }
+  .metric .u { font-size: 9px; color: var(--muted); margin-top: 2px; letter-spacing: .06em; text-transform: uppercase; }
+
+  .btn-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  button { background: transparent; border: 1px solid var(--border2); color: var(--text); border-radius: var(--radius); padding: 6px 14px; font-family: var(--font); font-size: 11px; cursor: pointer; letter-spacing: .04em; transition: all .15s; }
+  button:hover { background: var(--bg3); }
+  button:active { transform: scale(.97); }
+  button:disabled { opacity: .35; cursor: default; transform: none; }
+  button.primary { border-color: rgba(126,255,160,.4); color: var(--accent); }
+  button.primary:hover { background: rgba(126,255,160,.08); }
+  button.danger { border-color: rgba(255,126,126,.3); color: var(--danger); }
+  button.small { padding: 4px 10px; font-size: 10px; }
+
+  .out-label { font-size: 9px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 4px; margin-top: 8px; }
+  .output { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; min-height: 55px; max-height: 95px; overflow-y: auto; font-size: 11px; color: var(--muted); white-space: pre-wrap; word-break: break-word; line-height: 1.6; }
+  .output.active { color: var(--text); border-color: rgba(126,255,160,.2); }
+
+  .status { font-size: 10px; height: 14px; margin: 4px 0; letter-spacing: .04em; }
+  .status.running { color: var(--accent); }
+  .status.done { color: var(--accent2); }
+  .status.err { color: var(--danger); }
+
+  /* Compare */
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .compare-col { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; }
+  .compare-col .col-label { font-size: 9px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 6px; }
+  .compare-col .big-tps { font-size: 26px; font-weight: 700; line-height: 1; margin-bottom: 2px; }
+  .compare-col .big-tps.pending { color: var(--bg3); }
+  .compare-col .big-tps.live { color: var(--accent); }
+  .compare-col .big-tps.done { color: var(--accent2); }
+  .compare-col .sub { font-size: 9px; color: var(--muted); }
+  .compare-col .out-mini { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 5px 7px; min-height: 36px; max-height: 60px; overflow-y: auto; font-size: 10px; color: var(--muted); white-space: pre-wrap; word-break: break-word; line-height: 1.5; margin-top: 6px; }
+  .winner-bar { display: none; text-align: center; padding: 5px; font-size: 11px; color: var(--accent); letter-spacing: .04em; border-top: 1px solid var(--border); margin-top: 6px; }
+  .winner-bar.show { display: block; }
+
+  /* History */
+  .hist-item { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 11px; }
+  .hist-item:last-child { border: none; }
+  .hist-model { flex: 2; color: var(--text); }
+  .hist-badge { font-size: 9px; padding: 1px 6px; border-radius: 20px; margin-left: 4px; background: rgba(126,184,255,.1); color: var(--accent2); border: 1px solid rgba(126,184,255,.2); }
+  .hist-badge.ollama { background: rgba(126,255,160,.1); color: var(--accent); border-color: rgba(126,255,160,.2); }
+  .hist-badge.rag { background: rgba(255,201,126,.1); color: var(--warn); border-color: rgba(255,201,126,.2); }
+  .hist-tps { color: var(--accent2); font-weight: 700; min-width: 60px; text-align: right; }
+  .hist-detail { color: var(--muted); text-align: right; font-size: 10px; }
+  .empty { color: var(--muted); font-size: 11px; padding: 16px 0; text-align: center; }
+
+  /* RAG drop zone */
+  .drop-zone {
+    border: 1px dashed var(--border2); border-radius: var(--radius);
+    padding: 16px; text-align: center; cursor: pointer;
+    color: var(--muted); font-size: 11px; transition: all .2s;
+    margin-bottom: 8px; background: var(--bg2);
+  }
+  .drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); color: var(--accent); background: rgba(126,255,160,.04); }
+  .drop-zone.loaded { border-color: rgba(126,255,160,.4); color: var(--accent); }
+  .drop-zone .drop-icon { font-size: 20px; margin-bottom: 4px; }
+  .pdf-stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-bottom: 8px; }
+  .pdf-stat { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px; text-align: center; }
+  .pdf-stat .sv { font-size: 14px; font-weight: 700; color: var(--warn); }
+  .pdf-stat .su { font-size: 9px; color: var(--muted); margin-top: 1px; text-transform: uppercase; letter-spacing: .06em; }
+  .ctx-slider-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ctx-slider-row label { color: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; min-width: 64px; }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  .ctx-val { color: var(--accent); font-size: 11px; min-width: 50px; text-align: right; }
+
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <rect x="1" y="9" width="2" height="6" rx="1" fill="#7effa0"/>
+      <rect x="4.5" y="6" width="2" height="9" rx="1" fill="#7effa0" opacity=".8"/>
+      <rect x="8" y="3" width="2" height="12" rx="1" fill="#7effa0" opacity=".9"/>
+      <rect x="11.5" y="1" width="2" height="14" rx="1" fill="#7effa0"/>
+    </svg>
+    TPS METER
+  </div>
+  <div class="tab-bar">
+    <div class="tab active" data-tab="bench">bench</div>
+    <div class="tab" data-tab="rag">rag</div>
+    <div class="tab" data-tab="compare">compare</div>
+    <div class="tab" data-tab="history">history</div>
+    <div class="tab" data-tab="info">info</div>
+  </div>
+</div>
+
+<!-- BENCHMARK PANEL -->
+<div class="panel active" id="tab-bench">
+  <div class="row">
+    <label>backend</label>
+    <select id="backendSel" onchange="onBackendChange()">
+      <option value="ollama">Ollama (localhost:11434)</option>
+      <option value="lmstudio">LM Studio (localhost:1234)</option>
+      <option value="custom">Custom…</option>
+    </select>
+  </div>
+  <div class="row" id="customUrlRow" style="display:none">
+    <label>url</label>
+    <input type="text" id="customUrl" placeholder="http://localhost:PORT/api/..." />
+  </div>
+  <div class="row">
+    <label>model</label>
+    <input type="text" id="modelInput" placeholder="loading models…" />
+  </div>
+  <div class="model-strip" id="modelStrip"><span class="chip-loading">fetching models…</span></div>
+  <div class="row">
+    <label>prompt</label>
+    <textarea id="promptInput" rows="2">Write a short story about a robot exploring a forest.</textarea>
+  </div>
+  <div class="row">
+    <label>max tok</label>
+    <input type="number" id="maxTokens" value="200" min="20" max="4000" style="width:80px;flex:none" />
+  </div>
+  <div class="metrics" style="grid-template-columns:repeat(4,1fr)">
+    <div class="metric"><div class="v" id="tpsVal">—</div><div class="u">tok / sec</div></div>
+    <div class="metric"><div class="v" id="ttftVal">—</div><div class="u">ttft ms</div></div>
+    <div class="metric"><div class="v" id="totTok">—</div><div class="u">tokens</div></div>
+    <div class="metric"><div class="v" id="elapsedVal">—</div><div class="u">seconds</div></div>
+  </div>
+  <div class="btn-row">
+    <button class="primary" id="runBtn" onclick="runBench()">▶ run</button>
+    <button onclick="stopBench()" id="stopBtn" disabled>■ stop</button>
+    <button class="small" onclick="loadModels()">⟳ models</button>
+  </div>
+  <div class="status" id="benchStatus"></div>
+  <div class="out-label">output</div>
+  <div class="output" id="benchOutput">—</div>
+</div>
+
+<!-- RAG PANEL -->
+<div class="panel" id="tab-rag">
+  <div class="row">
+    <label>backend</label>
+    <select id="ragBackend" onchange="loadRagModels()">
+      <option value="ollama">Ollama (localhost:11434)</option>
+      <option value="lmstudio">LM Studio (localhost:1234)</option>
+    </select>
+  </div>
+  <div class="row">
+    <label>model</label>
+    <select id="ragModel"><option value="">loading…</option></select>
+  </div>
+
+  <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+    <div class="drop-icon">📄</div>
+    <div id="dropLabel">drop a PDF or TXT here, or click to browse</div>
+  </div>
+  <input type="file" id="fileInput" accept=".pdf,.txt" style="display:none" onchange="handleFileSelect(this)" />
+
+  <!-- PDF stats (hidden until loaded) -->
+  <div class="pdf-stats" id="pdfStats" style="display:none">
+    <div class="pdf-stat"><div class="sv" id="statWords">—</div><div class="su">words</div></div>
+    <div class="pdf-stat"><div class="sv" id="statChars">—</div><div class="su">chars</div></div>
+    <div class="pdf-stat"><div class="sv" id="statSentences">—</div><div class="su">sentences</div></div>
+    <div class="pdf-stat"><div class="sv" id="statParseMs">—</div><div class="su">parse ms</div></div>
+  </div>
+
+  <!-- Context injection slider -->
+  <div class="ctx-slider-row" id="ctxSliderRow" style="display:none">
+    <label>context</label>
+    <input type="range" id="ctxSlider" min="500" max="8000" step="500" value="2000" oninput="updateCtxLabel()" />
+    <span class="ctx-val" id="ctxLabel">2000 ch</span>
+  </div>
+
+  <div class="row" id="ragPromptRow" style="display:none">
+    <label>question</label>
+    <textarea id="ragPrompt" rows="2">Summarize the key points of this document. What are the most important topics covered?</textarea>
+  </div>
+  <div class="row" id="ragMaxRow" style="display:none">
+    <label>max tok</label>
+    <input type="number" id="ragMaxTokens" value="300" min="50" max="4000" style="width:80px;flex:none" />
+  </div>
+
+  <div class="metrics" id="ragMetrics" style="display:none;grid-template-columns:repeat(4,1fr)">
+    <div class="metric"><div class="v" id="ragTps">—</div><div class="u">tok / sec</div></div>
+    <div class="metric"><div class="v" id="ragTtft">—</div><div class="u">ttft ms</div></div>
+    <div class="metric"><div class="v" id="ragTok">—</div><div class="u">tokens out</div></div>
+    <div class="metric"><div class="v" id="ragCtxTok">—</div><div class="u">ctx chars</div></div>
+  </div>
+
+  <div class="btn-row" id="ragBtnRow" style="display:none">
+    <button class="primary" id="ragRunBtn" onclick="runRag()">▶ run rag bench</button>
+    <button class="small" onclick="clearRagFile()">✕ clear file</button>
+  </div>
+
+  <div class="status" id="ragStatus"></div>
+  <div id="ragOutputSection" style="display:none">
+    <div class="out-label">model response (digest check)</div>
+    <div class="output active" id="ragOutput"></div>
+  </div>
+</div>
+
+<div class="tab" data-tab="cloud">Cloud</div>
+
+<div class="panel" id="tab-cloud">
+  <h3>Cloud Settings</h3>
+  <input type="password" id="openaiKey" placeholder="OpenAI API Key (Optional)">
+  <input type="password" id="anthropicKey" placeholder="Anthropic API Key (Optional)">
+  <button id="saveCloudKeys">Save Keys</button>
+  <p><small>Keys are saved locally in your browser.</small></p>
+</div>
+
+<!-- COMPARE PANEL -->
+<div class="panel" id="tab-compare">
+  <div class="row">
+    <label>backend</label>
+    <select id="cmpBackend" onchange="loadModelsCompare()">
+      <option value="ollama">Ollama</option>
+      <option value="lmstudio">LM Studio</option>
+    </select>
+  </div>
+  <div class="row">
+    <label>prompt</label>
+    <textarea id="cmpPrompt" rows="2">Explain quantum entanglement in one paragraph.</textarea>
+  </div>
+  <div class="row">
+    <label>max tok</label>
+    <input type="number" id="cmpMaxTok" value="150" min="20" max="2000" style="width:80px;flex:none" />
+  </div>
+  <div class="compare-grid">
+    <div class="compare-col">
+      <div class="col-label">model A</div>
+      <select id="cmpModelA" style="margin-bottom:6px"></select>
+      <div class="big-tps pending" id="cmpTpsA">—</div>
+      <div class="sub" id="cmpSubA">waiting</div>
+      <div class="out-mini" id="cmpOutA"></div>
+    </div>
+    <div class="compare-col">
+      <div class="col-label">model B</div>
+      <select id="cmpModelB" style="margin-bottom:6px"></select>
+      <div class="big-tps pending" id="cmpTpsB">—</div>
+      <div class="sub" id="cmpSubB">waiting</div>
+      <div class="out-mini" id="cmpOutB"></div>
+    </div>
+  </div>
+  <div class="winner-bar" id="winnerBar"></div>
+  <div class="btn-row">
+    <button class="primary" id="cmpRunBtn" onclick="runCompare()">▶ race</button>
+    <button class="small" onclick="loadModelsCompare()">⟳ models</button>
+  </div>
+  <div class="status" id="cmpStatus"></div>
+</div>
+
+<!-- HISTORY PANEL -->
+<div class="panel" id="tab-history">
+  <div id="histList"><div class="empty">no runs yet</div></div>
+  <hr class="divider" />
+  <button class="danger small" onclick="clearHistory()">clear history</button>
+</div>
+
+<!-- INFO PANEL -->
+<div class="panel" id="tab-info">
+  <div class="row">
+    <label>model</label>
+    <select id="infoModelSel"><option value="">— select —</option></select>
+  </div>
+  <div class="btn-row">
+    <button class="primary" onclick="loadModelInfo()">⟳ fetch info</button>
+    <button class="small" onclick="loadInfoModels()">⟳ models</button>
+  </div>
+  <div class="status" id="infoStatus"></div>
+  <div class="metrics" id="infoCards" style="display:none;grid-template-columns:repeat(3,1fr)">
+    <div class="metric"><div class="v" id="infoQuant">—</div><div class="u">quant</div></div>
+    <div class="metric"><div class="v" id="infoCtx">—</div><div class="u">ctx size</div></div>
+    <div class="metric"><div class="v" id="infoTemp">—</div><div class="u">temperature</div></div>
+  </div>
+  <div id="infoParamsSection" style="display:none">
+    <div class="out-label">parameters</div>
+    <div class="output" id="infoParams" style="max-height:110px;font-size:11px"></div>
+    <div class="out-label">system prompt</div>
+    <div class="output" id="infoSystem" style="max-height:70px;font-size:11px;color:var(--warn)"></div>
+    <div class="out-label">base model / from</div>
+    <div class="output" id="infoFrom" style="max-height:36px;font-size:11px;color:var(--accent2)"></div>
+  </div>
+  <div class="empty" id="infoEmpty" style="display:none">only available for ollama models</div>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
