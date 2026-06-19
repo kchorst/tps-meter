@@ -2,6 +2,15 @@
 
 TPS Meter is a lightweight browser extension designed to benchmark the token-per-second (TPS) throughput of your local and cloud-based LLMs. Whether you are running models via Ollama, LM Studio, or custom API endpoints, this tool provides real-time performance metrics to help you optimize your setup.
 
+## License: Non-Commercial Use Only
+
+This repository contains source-available code and utilities strictly governed by the **PolyForm Noncommercial License 1.0.0**.
+
+* **Allowed:** Free for personal experimentation, individual learning, testing, and academic research.
+* **Prohibited:** Commercial use, corporate deployment, resale, or monetization of this software in a business environment is strictly forbidden.
+
+For the full binding legal text, please see the accompanying [LICENSE.md](LICENSE.md) file.
+
 ## Features
 * **Benchmark Mode:** Measure tokens-per-second (TPS), Time to First Token (TTFT), and total execution time.
 * **RAG Bench:** Test model performance while injecting document context (PDF/TXT support).
