@@ -1,10 +1,15 @@
 {
   "manifest_version": 3,
   "name": "TPS Meter — LLM Throughput Benchmark",
-  "version": "1.1.0",
-  "description": "Benchmark token-per-second throughput for local and cloud LLMs",
+  "version": "1.2.0",
+  "description": "Benchmark token throughput for local LLM servers",
   "action": {
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
   "permissions": ["storage"],
   "host_permissions": [

@@ -141,9 +141,10 @@
 <div class="panel active" id="tab-bench">
   <div class="row">
     <label>backend</label>
-    <select id="backendSel" onchange="onBackendChange()">
+    <select id="backendSel">
       <option value="ollama">Ollama (localhost:11434)</option>
       <option value="lmstudio">LM Studio (localhost:1234)</option>
+      <option value="llamacpp">llama.cpp (localhost:8080)</option>
       <option value="custom">Custom…</option>
     </select>
   </div>
@@ -171,9 +172,9 @@
     <div class="metric"><div class="v" id="elapsedVal">—</div><div class="u">seconds</div></div>
   </div>
   <div class="btn-row">
-    <button class="primary" id="runBtn" onclick="runBench()">▶ run</button>
-    <button onclick="stopBench()" id="stopBtn" disabled>■ stop</button>
-    <button class="small" onclick="loadModels()">⟳ models</button>
+    <button class="primary" id="runBtn">▶ run</button>
+    <button id="stopBtn" disabled>■ stop</button>
+    <button class="small" id="benchModelsBtn">⟳ models</button>
   </div>
   <div class="status" id="benchStatus"></div>
   <div class="out-label">output</div>
@@ -184,9 +185,10 @@
 <div class="panel" id="tab-rag">
   <div class="row">
     <label>backend</label>
-    <select id="ragBackend" onchange="loadRagModels()">
+    <select id="ragBackend">
       <option value="ollama">Ollama (localhost:11434)</option>
       <option value="lmstudio">LM Studio (localhost:1234)</option>
+      <option value="llamacpp">llama.cpp (localhost:8080)</option>
     </select>
   </div>
   <div class="row">
@@ -194,11 +196,11 @@
     <select id="ragModel"><option value="">loading…</option></select>
   </div>
 
-  <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+  <div class="drop-zone" id="dropZone">
     <div class="drop-icon">📄</div>
     <div id="dropLabel">drop a PDF or TXT here, or click to browse</div>
   </div>
-  <input type="file" id="fileInput" accept=".pdf,.txt" style="display:none" onchange="handleFileSelect(this)" />
+  <input type="file" id="fileInput" accept=".pdf,.txt" style="display:none" />
 
   <!-- PDF stats (hidden until loaded) -->
   <div class="pdf-stats" id="pdfStats" style="display:none">
@@ -211,7 +213,7 @@
   <!-- Context injection slider -->
   <div class="ctx-slider-row" id="ctxSliderRow" style="display:none">
     <label>context</label>
-    <input type="range" id="ctxSlider" min="500" max="8000" step="500" value="2000" oninput="updateCtxLabel()" />
+    <input type="range" id="ctxSlider" min="500" max="8000" step="500" value="2000" />
     <span class="ctx-val" id="ctxLabel">2000 ch</span>
   </div>
 
@@ -232,8 +234,8 @@
   </div>
 
   <div class="btn-row" id="ragBtnRow" style="display:none">
-    <button class="primary" id="ragRunBtn" onclick="runRag()">▶ run rag bench</button>
-    <button class="small" onclick="clearRagFile()">✕ clear file</button>
+    <button class="primary" id="ragRunBtn">▶ run rag bench</button>
+    <button class="small" id="clearRagBtn">✕ clear file</button>
   </div>
 
   <div class="status" id="ragStatus"></div>
@@ -251,15 +253,17 @@
   <input type="password" id="anthropicKey" placeholder="Anthropic API Key (Optional)">
   <button id="saveCloudKeys">Save Keys</button>
   <p><small>Keys are saved locally in your browser.</small></p>
+  <div class="status" id="cloudStatus"></div>
 </div>
 
 <!-- COMPARE PANEL -->
 <div class="panel" id="tab-compare">
   <div class="row">
     <label>backend</label>
-    <select id="cmpBackend" onchange="loadModelsCompare()">
+    <select id="cmpBackend">
       <option value="ollama">Ollama</option>
       <option value="lmstudio">LM Studio</option>
+      <option value="llamacpp">llama.cpp</option>
     </select>
   </div>
   <div class="row">
@@ -288,8 +292,8 @@
   </div>
   <div class="winner-bar" id="winnerBar"></div>
   <div class="btn-row">
-    <button class="primary" id="cmpRunBtn" onclick="runCompare()">▶ race</button>
-    <button class="small" onclick="loadModelsCompare()">⟳ models</button>
+    <button class="primary" id="cmpRunBtn">▶ race</button>
+    <button class="small" id="cmpModelsBtn">⟳ models</button>
   </div>
   <div class="status" id="cmpStatus"></div>
 </div>
@@ -298,7 +302,7 @@
 <div class="panel" id="tab-history">
   <div id="histList"><div class="empty">no runs yet</div></div>
   <hr class="divider" />
-  <button class="danger small" onclick="clearHistory()">clear history</button>
+  <button class="danger small" id="clearHistoryBtn">clear history</button>
 </div>
 
 <!-- INFO PANEL -->
@@ -308,8 +312,8 @@
     <select id="infoModelSel"><option value="">— select —</option></select>
   </div>
   <div class="btn-row">
-    <button class="primary" onclick="loadModelInfo()">⟳ fetch info</button>
-    <button class="small" onclick="loadInfoModels()">⟳ models</button>
+    <button class="primary" id="fetchInfoBtn">⟳ fetch info</button>
+    <button class="small" id="infoModelsBtn">⟳ models</button>
   </div>
   <div class="status" id="infoStatus"></div>
   <div class="metrics" id="infoCards" style="display:none;grid-template-columns:repeat(3,1fr)">
