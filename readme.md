@@ -58,7 +58,7 @@ Prompts and any document excerpt are sent to the selected backend. History and s
 
 ## License
 
-TPS Meter is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md); commercial use requires separate permission. The bundled PDF.js files have their own [Apache 2.0 license](vendor/PDFJS-LICENSE).
+TPS Meter is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). It permits noncommercial uses such as personal experimentation, learning, testing, and academic research; commercial use requires separate permission. Consult the license for its full terms. The bundled PDF.js files have their own [Apache 2.0 license](vendor/PDFJS-LICENSE).
 
 ## Development
 
