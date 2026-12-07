@@ -1,6 +1,6 @@
 # TPS Meter — LLM Throughput Benchmark
 
-TPS Meter is a lightweight browser extension designed to benchmark the token-per-second (TPS) throughput of your local and cloud-based LLMs. Whether you are running models via Ollama, LM Studio, or custom API endpoints, this tool provides real-time performance metrics to help you optimize your setup.
+TPS Meter is a lightweight browser extension designed to benchmark the token-per-second (TPS) throughput of models served by Ollama, LM Studio, or a supported custom endpoint. Whether you are running models via Ollama, LM Studio, or custom API endpoints, this tool provides real-time performance metrics to help you optimize your setup.
 
 ## License: Non-Commercial Use Only
 
